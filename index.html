@@ -1,0 +1,284 @@
+<!-- från: https://gist.github.com/iammcoding/12affcf8c2bd790a60b05fd2bb1a2a6b-->
+
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Map</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+        }
+    </style>
+
+    <script type="importmap">
+            {
+                "imports": {
+                    "three": "https://unpkg.com/three@0.138.0/build/three.module.js",
+                    "OrbitControls": "https://unpkg.com/three@0.138.0/examples/jsm/controls/OrbitControls.js"
+                }
+            }
+        </script>
+
+</head>
+
+<body>
+    <div id="container"></div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'OrbitControls';
+        
+        //the map as texture for a plane
+        const loader = new THREE.TextureLoader();
+        const mapTexture = await loader.loadAsync( 'gotland_layout.png' );
+        const mapMaterial = new THREE.MeshBasicMaterial( { map:mapTexture } );
+              
+        // Setup scene, camera, and renderer
+        const canvasContainer = document.getElementById("container");
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(
+            75,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            1000
+        );
+        camera.position.set(0, -200, 0);
+
+        const renderer = new THREE.WebGLRenderer();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setClearColor(0x080808);
+        canvasContainer.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+
+        // Handle window resizing
+        /*window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });*/
+
+        // Load texture and setup shaders
+        const textureLoader = new THREE.TextureLoader();
+        textureLoader.load(
+            'https://images.unsplash.com/photo-1631519952398-5b1d76b946e8?q=80&w=3087&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+            function (texture) {
+                const vertexShader = `
+                    varying vec2 vUv;
+                    uniform float u_time;
+                    varying float vElevation;
+                    varying vec3 vNormal;
+                    float oscillate(float time, float minVal, float maxVal) {
+                        float sineWave = sin(time);
+                        float normalizedSine = (sineWave + 1.0) / 2.0;
+                        return mix(minVal, maxVal, normalizedSine);
+                    }
+                    void main() {
+                        vUv = uv;
+                        vNormal = normalize(normalMatrix * normal);
+                        vec3 newPosition = vec3(position.x, position.y * oscillate(u_time/4.0, 4.0, 15.0), position.z);
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(newPosition, 1.0);
+                    }
+                `;
+
+                const fragmentShader = `
+                    varying vec2 vUv;
+                    uniform sampler2D u_texture;
+                    uniform float u_time;
+                    varying vec3 vNormal;
+                    vec3 palette(float t, float u_time) {
+                        vec3 a = vec3(0.5 + 0.5 * sin(u_time * 6.28318), 0.5, 0.9);
+                        vec3 b = vec3(0.9, 0.5 + 0.5 * cos(u_time * 6.28318), 0.5);
+                        vec3 c = vec3(1.0, 1.0, 1.0);
+                        vec3 d = vec3(0.25, 0.4, 0.55 + 0.45 * sin(u_time * 6.28318));
+                        return a + b * cos(6.28318 * (c * t + d));
+                    }
+                    float oscillate(float time, float minVal, float maxVal) {
+                        float sineWave = sin(time);
+                        float normalizedSine = (sineWave + 1.0) / 2.0;
+                        return mix(minVal, maxVal, normalizedSine);
+                    }
+                    void main() {
+                        vec2 animatedUv = (vUv.y + vUv.x) + vec2(u_time * -0.02, vUv.y);
+                        vec4 color = texture2D(u_texture, mod(animatedUv, 1.0));
+                        float blackThreshold = 0.5;
+                        float intensity = max(color.r, max(color.g, color.b));
+                        if (intensity < blackThreshold) {
+                            discard;
+                        }
+                        gl_FragColor = color * vec4(palette(vUv.y, oscillate(u_time/5.0, 0.0, 1.0)), 1.0);
+                    }
+                `;
+
+                /*
+                const radius = 50;
+                const segments = 512;
+                const rings = 512;
+                const sphereGeometry = new THREE.SphereGeometry(radius);
+                //geometry.uvsNeedUpdate = true;
+                */
+
+                /*
+                //colors for spheres
+                const customMaterial = new THREE.MeshPhongMaterial({color: 'purple'});
+                const customMaterial2 = new THREE.MeshPhongMaterial({color: 'blue'});
+                const customMaterial3 = new THREE.MeshPhongMaterial({color: 'green'});
+
+                const sphere = new THREE.Mesh(sphereGeometry, customMaterial);
+                sphere.position.set(0, 150, 0);
+                sphere.rotation.set(0.5, 0 , 0);
+                scene.add(sphere);
+
+                const sphere2 = new THREE.Mesh(sphereGeometry, customMaterial2);
+                sphere2.position.set(0, -150, 0);
+                sphere2.rotation.set(0.5, 0 , 0);
+                scene.add(sphere2);
+
+                const sphere3 = new THREE.Mesh(sphereGeometry, customMaterial3);
+                sphere3.position.set(0, 0, 0);
+                sphere3.rotation.set(0.5, 0 , 0);
+                scene.add(sphere3);
+                */
+
+                function drawPodCyl(podX, podY){
+                    //a stack of cylinders representing DPM at a station during 2024
+                const cylinderGeometry = new THREE.CylinderGeometry( 7, 7, 10);
+                const noDPM = new THREE.MeshBasicMaterial( { color: 0xDBDBD9 } );
+                const lowDPM = new THREE.MeshBasicMaterial( { color: 0xffff00 } );
+
+
+                //may
+                const mayCyl = new THREE.Mesh( cylinderGeometry, noDPM );
+                //position: (x,y) = rough estimated position of the f-pod station, z = height from map 
+                mayCyl.position.set(podX, podY, cylinderGeometry.parameters.height*0.5); 
+                mayCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add(mayCyl);
+
+                //june
+                const juneCyl = new THREE.Mesh( cylinderGeometry, noDPM );
+                juneCyl.position.set(podX, podY, cylinderGeometry.parameters.height*1.5);
+                juneCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( juneCyl );
+
+                //july
+                const julyCyl = new THREE.Mesh( cylinderGeometry, lowDPM);
+                julyCyl.position.set(podX, podY, cylinderGeometry.parameters.height*2.5);
+                julyCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( julyCyl );
+
+                //august
+                const augCyl = new THREE.Mesh( cylinderGeometry, noDPM );
+                augCyl.position.set(podX, podY, cylinderGeometry.parameters.height*3.5);
+                augCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( augCyl );
+
+                //september
+                const septCyl = new THREE.Mesh( cylinderGeometry, lowDPM );
+                septCyl.position.set(podX, podY, cylinderGeometry.parameters.height*4.5);
+                septCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( septCyl );
+
+                //october
+                const octCyl = new THREE.Mesh( cylinderGeometry, noDPM );
+                octCyl.position.set(podX, podY, cylinderGeometry.parameters.height*5.5);
+                octCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( octCyl );
+
+                
+                
+                
+                }
+
+                //a stack of cylinders for each station. locations are eyeball-estimated approximately.
+                 
+                //slite syd: 85, -20
+                drawPodCyl(85, -20)
+
+                //gotska sandön
+                drawPodCyl(145, 300)
+
+                //salvorev
+                drawPodCyl(170, 155)
+
+                //slite ost
+                drawPodCyl(150, -40)
+
+                //sildungen
+                drawPodCyl(75, -70)
+
+                //ljugarn
+                drawPodCyl(50, -190)
+                
+                //närsholmen
+                drawPodCyl(60, -240)
+                
+                //ronehamn
+                drawPodCyl(-2, -270)
+
+                //grötlingboudds utsjöbank
+                drawPodCyl(-22, -315)
+
+                //faludden
+                drawPodCyl(-50, -340)
+                
+                //st karlsö
+                drawPodCyl(-150, -215)
+
+                //däppan
+                drawPodCyl(-125, -280)
+
+                //hoburgs udde väst
+                drawPodCyl(-142, -355)
+
+                //hoburgsudden
+                drawPodCyl(-110, -410)
+                
+                //hoburgs bank
+                drawPodCyl(-40, -470)
+
+                 //the map as a plane at the bottom
+                const planeGeometry = new THREE.PlaneGeometry( mapTexture.image.width/2, mapTexture.image.height/2);
+                //const planeMaterial = new THREE.MeshBasicMaterial( { color: 'skyblue', side: THREE.DoubleSide } );
+                const plane = new THREE.Mesh( planeGeometry, mapMaterial );
+                scene.add( plane );
+
+                
+
+                /* 
+                //A second plane
+                const plane2Geometry = new THREE.PlaneGeometry( 1000, 1000 );
+                const plane2 = new THREE.Mesh( plane2Geometry, mapMaterial );
+                plane2.position.set(0, 0, 100);
+                scene.add( plane2 );
+                */
+
+                // Background setup
+                scene.background = new THREE.Color(); //default white
+
+                
+
+                // create world light and add to scene
+                const light = new THREE.HemisphereLight('#FFFFFF', '#757575', 1.7);
+                scene.add(light);
+
+                // Animation loop
+                function animate() {
+                    requestAnimationFrame(animate);
+
+                    //customMaterial.uniforms.u_time.value = performance.now() / 1000;
+                    //backgroundShader.uniforms.u_time.value = performance.now() / 1000;
+
+                    renderer.render(scene, camera);
+                }
+                animate();
+            }
+        );
+    </script>
+</body>
+
+</html>
