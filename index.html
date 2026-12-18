@@ -48,6 +48,7 @@
             1000
         );
         camera.position.set(0, -200, 0);
+        camera.up.set(0, 0, 1);   // spin around Z-axis
 
         const renderer = new THREE.WebGLRenderer();
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -55,6 +56,7 @@
         canvasContainer.appendChild(renderer.domElement);
 
         const controls = new OrbitControls(camera, renderer.domElement);
+        controls.maxPolarAngle = Math.PI/2; //don't let camera go below map
 
         // Handle window resizing
         /*window.addEventListener("resize", () => {
@@ -145,101 +147,239 @@
                 scene.add(sphere3);
                 */
 
-                function drawPodCyl(podX, podY){
+                function drawPodCyl(podX, podY, dpmArr){
                     //a stack of cylinders representing DPM at a station during 2024
-                const cylinderGeometry = new THREE.CylinderGeometry( 7, 7, 10);
+                const cylinderGeometry = new THREE.CylinderGeometry( 4, 4, 10);
+                
                 const noDPM = new THREE.MeshBasicMaterial( { color: 0xDBDBD9 } );
                 const lowDPM = new THREE.MeshBasicMaterial( { color: 0xffff00 } );
-
+                const highDPM = new THREE.MeshBasicMaterial( { color: 0xBA290D } );
+                var paintMaterial;
 
                 //may
-                const mayCyl = new THREE.Mesh( cylinderGeometry, noDPM );
+                if (dpmArr[0] > 0){
+                    paintMaterial = lowDPM;
+                } else {
+                    paintMaterial = noDPM;
+                }
+                const mayCyl = new THREE.Mesh( cylinderGeometry, paintMaterial );
                 //position: (x,y) = rough estimated position of the f-pod station, z = height from map 
                 mayCyl.position.set(podX, podY, cylinderGeometry.parameters.height*0.5); 
                 mayCyl.rotation.set(Math.PI / 2, 0, 0);
                 scene.add(mayCyl);
 
                 //june
-                const juneCyl = new THREE.Mesh( cylinderGeometry, noDPM );
+                 if (dpmArr[1] > 0){
+                    paintMaterial = lowDPM;
+                } else {
+                    paintMaterial = noDPM;
+                }
+                const juneCyl = new THREE.Mesh( cylinderGeometry, paintMaterial );
                 juneCyl.position.set(podX, podY, cylinderGeometry.parameters.height*1.5);
                 juneCyl.rotation.set(Math.PI / 2, 0, 0);
                 scene.add( juneCyl );
 
                 //july
-                const julyCyl = new THREE.Mesh( cylinderGeometry, lowDPM);
+                 if (dpmArr[2] > 0){
+                    paintMaterial = lowDPM;
+                } else {
+                    paintMaterial = noDPM;
+                }
+                const julyCyl = new THREE.Mesh( cylinderGeometry, paintMaterial);
                 julyCyl.position.set(podX, podY, cylinderGeometry.parameters.height*2.5);
                 julyCyl.rotation.set(Math.PI / 2, 0, 0);
                 scene.add( julyCyl );
 
                 //august
-                const augCyl = new THREE.Mesh( cylinderGeometry, noDPM );
+                 if (dpmArr[3] > 0){
+                    paintMaterial = lowDPM;
+                } else {
+                    paintMaterial = noDPM;
+                }
+                const augCyl = new THREE.Mesh( cylinderGeometry, paintMaterial );
                 augCyl.position.set(podX, podY, cylinderGeometry.parameters.height*3.5);
                 augCyl.rotation.set(Math.PI / 2, 0, 0);
                 scene.add( augCyl );
 
                 //september
-                const septCyl = new THREE.Mesh( cylinderGeometry, lowDPM );
+                 if (dpmArr[4] > 0){
+                    paintMaterial = lowDPM;
+                } else {
+                    paintMaterial = noDPM;
+                }
+                const septCyl = new THREE.Mesh( cylinderGeometry, paintMaterial );
                 septCyl.position.set(podX, podY, cylinderGeometry.parameters.height*4.5);
                 septCyl.rotation.set(Math.PI / 2, 0, 0);
                 scene.add( septCyl );
 
                 //october
-                const octCyl = new THREE.Mesh( cylinderGeometry, noDPM );
+                 if (dpmArr[5] > 0){
+                    paintMaterial = lowDPM;
+                } else {
+                    paintMaterial = noDPM;
+                }
+                const octCyl = new THREE.Mesh( cylinderGeometry, paintMaterial );
                 octCyl.position.set(podX, podY, cylinderGeometry.parameters.height*5.5);
                 octCyl.rotation.set(Math.PI / 2, 0, 0);
                 scene.add( octCyl );
-
-                
-                
                 
                 }
 
+                function MOCK_drawTrafficCyl(podX, podY, traf){
+                    //a stack of cylinders representing DPM at a station during 2024
+                const cylinderGeometry = new THREE.CylinderGeometry( 1, 1, 10);
+                
+                const noTr = new THREE.MeshBasicMaterial( { color: 0xDBDBD9 } );
+                const veryLowTr = new THREE.MeshBasicMaterial( { color: 0xBEF7AD } );
+                const lowTr = new THREE.MeshBasicMaterial( { color: 0x91C736 } );
+                const mediumTr = new THREE.MeshBasicMaterial( { color: 0xF5DF3B } );
+                const highTr = new THREE.MeshBasicMaterial( { color: 0xF5A12C } );
+                const veryHighTr = new THREE.MeshBasicMaterial( { color: 0xF24A29 } );
+
+                var trColors = [noTr,veryLowTr,lowTr,mediumTr,highTr,veryHighTr];
+
+                var paintMaterial;
+
+                //may
+                paintMaterial = trColors[traf[0]];
+                const mayCyl = new THREE.Mesh( cylinderGeometry, paintMaterial);
+                //position: (x,y) = rough estimated position of the f-pod station, z = height from map 
+                mayCyl.position.set(podX, podY, cylinderGeometry.parameters.height*0.5); 
+                mayCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add(mayCyl);
+
+                //june
+               paintMaterial = trColors[traf[1]];
+                const juneCyl = new THREE.Mesh( cylinderGeometry, paintMaterial );
+                juneCyl.position.set(podX, podY, cylinderGeometry.parameters.height*1.5);
+                juneCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( juneCyl );
+
+                //july
+             paintMaterial = trColors[traf[2]];
+                const julyCyl = new THREE.Mesh( cylinderGeometry, paintMaterial);
+                julyCyl.position.set(podX, podY, cylinderGeometry.parameters.height*2.5);
+                julyCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( julyCyl );
+
+                //august
+              paintMaterial = trColors[traf[3]];
+                const augCyl = new THREE.Mesh( cylinderGeometry, paintMaterial );
+                augCyl.position.set(podX, podY, cylinderGeometry.parameters.height*3.5);
+                augCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( augCyl );
+
+                //september
+             paintMaterial = trColors[traf[4]];
+                const septCyl = new THREE.Mesh( cylinderGeometry, paintMaterial );
+                septCyl.position.set(podX, podY, cylinderGeometry.parameters.height*4.5);
+                septCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( septCyl );
+
+                //october
+             paintMaterial = trColors[traf[5]];
+                const octCyl = new THREE.Mesh( cylinderGeometry, paintMaterial );
+                octCyl.position.set(podX, podY, cylinderGeometry.parameters.height*5.5);
+                octCyl.rotation.set(Math.PI / 2, 0, 0);
+                scene.add( octCyl );
+                
+                }
+
+                
+                
                 //a stack of cylinders for each station. locations are eyeball-estimated approximately.
                  
                 //slite syd: 85, -20
-                drawPodCyl(85, -20)
+                var dpmArr = [0,1,0,0,1,0];
+                var traf = [1,1,2,1,2,1];
+                drawPodCyl(85, -20, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                MOCK_drawTrafficCyl(90, -15, traf);
 
                 //gotska sandön
-                drawPodCyl(145, 300)
+                dpmArr = [0,0,0,0,0,0];
+                traf = [4,4,3,4,4,4];
+                drawPodCyl(145, 300, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                MOCK_drawTrafficCyl(150, -10, traf);
 
                 //salvorev
-                drawPodCyl(170, 155)
+                drawPodCyl(170, 155, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                traf = [3,3,3,3,3,4];
+                MOCK_drawTrafficCyl(175, 150, traf);
 
                 //slite ost
-                drawPodCyl(150, -40)
+                drawPodCyl(150, -40, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+              traf = [4,4,4,4,4,4];
+                MOCK_drawTrafficCyl(155, -35, traf);
 
                 //sildungen
-                drawPodCyl(75, -70)
+                drawPodCyl(75, -70, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+           traf = [3,3,3,3,3,3];
+                MOCK_drawTrafficCyl(80, -65, traf);
 
                 //ljugarn
-                drawPodCyl(50, -190)
+                drawPodCyl(50, -190, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                traf = [5,5,4,5,5,5];
+                MOCK_drawTrafficCyl(55, -185, traf);
                 
                 //närsholmen
-                drawPodCyl(60, -240)
+                drawPodCyl(60, -240, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+               traf = [4,4,3,3,4,4];
+                MOCK_drawTrafficCyl(65, -235, traf);
                 
                 //ronehamn
-                drawPodCyl(-2, -270)
+                drawPodCyl(-2, -270, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                traf = [5,5,5,5,5,5];
+                MOCK_drawTrafficCyl(5, -265, traf);
 
                 //grötlingboudds utsjöbank
-                drawPodCyl(-22, -315)
+                drawPodCyl(-22, -315, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                traf = [0,0,0,0,0,0];
+                MOCK_drawTrafficCyl(-17, -310, traf);
 
                 //faludden
-                drawPodCyl(-50, -340)
+                drawPodCyl(-50, -340, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                 traf = [5,5,5,5,5,5];
+                MOCK_drawTrafficCyl(-45, -335, traf);
                 
                 //st karlsö
-                drawPodCyl(-150, -215)
+                drawPodCyl(-150, -215, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+             traf = [5,4,4,4,4,5];
+                MOCK_drawTrafficCyl(-145, -210, traf);
 
                 //däppan
-                drawPodCyl(-125, -280)
+                drawPodCyl(-125, -280, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                traf = [0,0,0,0,0,0];
+                MOCK_drawTrafficCyl(-120, -275, traf);
 
                 //hoburgs udde väst
-                drawPodCyl(-142, -355)
+                drawPodCyl(-142, -355, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                 traf = [1,1,1,1,1,1];
+                MOCK_drawTrafficCyl(-137, -350, traf);
 
                 //hoburgsudden
-                drawPodCyl(-110, -410)
+                drawPodCyl(-110, -410, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+                traf = [5,5,5,5,5,5];
+                MOCK_drawTrafficCyl(-105, -405, traf);
                 
                 //hoburgs bank
-                drawPodCyl(-40, -470)
+                drawPodCyl(-40, -470, dpmArr);
+                //a mock cylinder showing traffic, positioned next to slite syd
+             traf = [0,0,0,0,0,0];
+                MOCK_drawTrafficCyl(-35, -465, traf);
 
                  //the map as a plane at the bottom
                 const planeGeometry = new THREE.PlaneGeometry( mapTexture.image.width/2, mapTexture.image.height/2);
